@@ -168,6 +168,20 @@ public static class ModsExtensions
         return rate;
     }
 
+    public static object? ToModSettingValue(
+        this object? value
+    ) {
+        return value switch
+        {
+            JsonElement { ValueKind: JsonValueKind.Number } element => element.GetDouble(),
+            JsonElement { ValueKind: JsonValueKind.True } => true,
+            JsonElement { ValueKind: JsonValueKind.False } => false,
+            JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+            JsonElement => null,
+            _ => value
+        };
+    }
+
     public static float GetFloat(
         this object rawValue
     ) {

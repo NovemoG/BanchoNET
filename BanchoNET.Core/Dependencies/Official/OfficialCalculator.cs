@@ -1,5 +1,4 @@
 #if OFFICIAL_PP
-using System.Text.Json;
 using BanchoNET.Core.Models;
 using BanchoNET.Core.Models.Beatmaps;
 using BanchoNET.Core.Utils;
@@ -309,15 +308,7 @@ internal static class OfficialCalculator
 
         foreach (var (key, value) in settings)
         {
-            var setting = value switch
-            {
-                JsonElement { ValueKind: JsonValueKind.Number } element => element.GetDouble(),
-                JsonElement { ValueKind: JsonValueKind.True } => true,
-                JsonElement { ValueKind: JsonValueKind.False } => false,
-                JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
-                JsonElement => null,
-                _ => value
-            };
+            var setting = value.ToModSettingValue();
 
             if (setting != null)
                 normalized[key] = setting;

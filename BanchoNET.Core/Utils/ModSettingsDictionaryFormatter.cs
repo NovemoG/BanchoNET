@@ -1,5 +1,6 @@
 ﻿using System.Buffers;
 using System.Text;
+using BanchoNET.Core.Utils.Extensions;
 using MessagePack;
 using MessagePack.Formatters;
 
@@ -16,14 +17,20 @@ public class ModSettingsDictionaryFormatter : IMessagePackFormatter<Dictionary<s
 
         var primitiveFormatter = PrimitiveObjectFormatter.Instance;
         
-        writer.WriteArrayHeader(value.Count);
-
-        foreach (var kvp in value)
+        // Settings read back from JSON hold JsonElements, which MessagePack can't write
+        var settings = value
+            .Select(kvp => (kvp.Key, Value: kvp.Value.ToModSettingValue()))
+            .Where(kvp => kvp.Value != null)
+            .ToList();
+        
+        writer.WriteArrayHeader(settings.Count);
+        
+        foreach (var (key, setting) in settings)
         {
-            var stringBytes = new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(kvp.Key));
+            var stringBytes = new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(key));
             writer.WriteString(in stringBytes);
             
-            primitiveFormatter.Serialize(ref writer, kvp.Value, options);
+            primitiveFormatter.Serialize(ref writer, setting, options);
         }
     }
 

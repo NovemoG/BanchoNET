@@ -5,6 +5,7 @@ using BanchoNET.Core.Models.Api.Player;
 using BanchoNET.Core.Models.Api.Scores;
 using BanchoNET.Core.Models.Lazer.Spectator;
 using BanchoNET.Core.Models.Lazer.Spectator.Frames;
+using BanchoNET.Core.Models.Mods;
 using BanchoNET.Core.Models.Players;
 using BanchoNET.Core.Models.Scores;
 using BanchoNET.Core.Utils.SignalR;
@@ -92,6 +93,37 @@ public class SessionStateSerializationTests
             Assert.That(restored.State.MaximumStatistics[HitResult.Great], Is.EqualTo(300));
             Assert.That(restored.Score!.User!.Id, Is.EqualTo(7));
             Assert.That(restored.Score.User.Username, Is.EqualTo("someone"));
+        }
+    }
+
+    [Test]
+    public void StoredSpectatorState_WithModSettings_SerializesThroughMessagePack()
+    {
+        var mod = new Mod("DT", true);
+        mod.Settings["speed_change"] = 1.3d;
+        mod.Settings["adjust_pitch"] = true;
+
+        var state = new ClientSpectatorState
+        {
+            State = new SpectatorState
+            {
+                BeatmapID = 101,
+                RulesetID = 0,
+                Mods = [mod],
+                State = SpectatedUserState.Playing
+            }
+        };
+
+        var stored = JsonSerializer.Deserialize<ClientSpectatorState>(JsonSerializer.Serialize(state))!.State!;
+
+        var bytes = MessagePackSerializer.Serialize(stored, SignalRUnionWorkaroundResolver.Options);
+        var restored = MessagePackSerializer.Deserialize<SpectatorState>(bytes, SignalRUnionWorkaroundResolver.Options);
+
+        var settings = restored.Mods.Single().Settings;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Convert.ToDouble(settings["speed_change"]), Is.EqualTo(1.3d));
+            Assert.That(settings["adjust_pitch"], Is.True);
         }
     }
 
