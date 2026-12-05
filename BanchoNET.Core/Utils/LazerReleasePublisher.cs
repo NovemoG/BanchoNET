@@ -54,9 +54,6 @@ public static class LazerReleasePublisher
             }
         }
 
-        if (release.SchemaVersion == 2 && latest != null && release.Bases.Count == 0)
-            throw new InvalidDataException("A published base exists; delta packages are required.");
-
         var staging = Path.Combine(root, ".import-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
 

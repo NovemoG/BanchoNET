@@ -272,6 +272,24 @@ public class LazerReleaseBundleTests
     }
 
     [Test]
+    public async Task ReleaseWithoutDeltasAfterPublishedBaseIsAccepted()
+    {
+        var published = Path.Combine(_directory, "published");
+        await Import(published);
+        _bundle.SchemaVersion = 2;
+        SetVersion("2026.1020.2-lazer");
+        await Import(published);
+
+        var releases = await PublishedLazerReleases.List(published);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(releases.Select(r => r.Version), Is.EqualTo(new[] { "2026.1020.2-lazer", "2026.1020.1-lazer" }));
+            Assert.That(PublishedLazerReleases.CanUseDeltas(published, releases, "2026.1020.1-lazer"), Is.False);
+        });
+    }
+
+    [Test]
     public async Task OutOfOrderPublicationIsRejected()
     {
         var published = Path.Combine(_directory, "published");
