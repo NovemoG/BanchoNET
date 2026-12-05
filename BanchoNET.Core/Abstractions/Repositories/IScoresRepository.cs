@@ -40,25 +40,29 @@ public interface IScoresRepository
         GameMode mode,
         int start = 0,
         int count = 50,
-        bool failed = false
+        bool failed = false,
+        ScoreFilter? filter = null
     );
 
     Task<int> PlayerRecentScoresCount(
         int playerId,
         GameMode mode,
-        bool failed = false
+        bool failed = false,
+        ScoreFilter? filter = null
     );
 
     Task<List<ScoreDto>> GetPlayerFirstPlaceScores(
         int playerId,
         GameMode mode,
         int start = 0,
-        int count = 50
+        int count = 50,
+        ScoreFilter? filter = null
     );
 
     Task<int> PlayerFirstPlaceScoresCount(
         int playerId,
-        GameMode mode
+        GameMode mode,
+        ScoreFilter? filter = null
     );
 
     Task<ScoreDto?> GetBestBeatmapScore(
@@ -78,23 +82,21 @@ public interface IScoresRepository
         int limit
     );
     
-    Task<List<ScoreDto>> GetPlayerBestScoresWithMods(
+    Task<List<ScoreDto>> GetPlayerFilteredBestScores(
         int playerId,
         GameMode mode,
         int offset,
         int limit,
-        string[] mods,
-        bool matchExactly
+        ScoreFilter filter
     );
 
     /// <summary>
-    /// How many scores <see cref="GetPlayerBestScoresWithMods"/> can page through.
+    /// How many scores <see cref="GetPlayerFilteredBestScores"/> can page through.
     /// </summary>
-    Task<int> GetPlayerBestScoresWithModsCount(
+    Task<int> GetPlayerFilteredBestScoresCount(
         int playerId,
         GameMode mode,
-        string[] mods,
-        bool matchExactly
+        ScoreFilter filter
     );
 
     Task<List<ScoreDto>> GetBestScores(

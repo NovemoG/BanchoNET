@@ -203,6 +203,16 @@ internal static class OfficialCalculator
         return double.IsFinite(pp) ? (float)pp : 0f;
     }
 
+    public static float StarRating(
+        Ruleset ruleset,
+        BanchoWorkingBeatmap beatmap,
+        Mod[] mods
+    ) {
+        var stars = CalculateDifficulty(ruleset, beatmap, mods).StarRating;
+
+        return double.IsFinite(stars) ? (float)stars : 0f;
+    }
+
     private static DifficultyAttributes CalculateDifficulty(
         Ruleset ruleset,
         BanchoWorkingBeatmap beatmap,

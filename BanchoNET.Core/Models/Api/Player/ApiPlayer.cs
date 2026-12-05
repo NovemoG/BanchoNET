@@ -62,6 +62,10 @@ public class ApiPlayer : BasicApiPlayer
     public int ScoresRecentCount { get; set; }
     public string[] ProfileDefaultMods { get; set; } = [];
     public bool ProfileDefaultModsMatchExactly { get; set; }
+    public float? ProfileDefaultMinStars { get; set; }
+    public float? ProfileDefaultMaxStars { get; set; }
+    public int? ProfileDefaultMinLength { get; set; }
+    public int? ProfileDefaultMaxLength { get; set; }
     public Statistics Statistics { get; set; } = new(); //TODO statistics for mode set in playmode
     public int SupportLevel { get; set; }
     public UserAchievements[] UserAchievements { get; set; } = [];

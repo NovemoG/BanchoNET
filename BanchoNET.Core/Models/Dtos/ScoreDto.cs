@@ -20,6 +20,8 @@ public class ScoreDto
 	[NotMapped] public bool Passed => Status > 0;
 	
 	public float PP { get; set; }
+	public float? StarRating { get; set; }
+	public float ClockRate { get; set; } = 1;
 	public float Acc { get; set; }
 	public int MaxCombo { get; set; }
 	public LegacyMods Mods { get; set; }

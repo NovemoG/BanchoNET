@@ -66,6 +66,26 @@ public static partial class PpMethods
         });
     }
 
+    public static float ComputeScoreStarRating(
+        int beatmapId,
+        ScoreDto score,
+        BanchoMod[] mods
+    ) {
+        return Guarded(() =>
+        {
+            var ruleset = OfficialCalculator.RulesetFor(score.Mode);
+            var beatmap = OfficialCalculator.LoadBeatmap(beatmapId);
+
+            if (beatmap == null) return 0f;
+
+            var converted = score.LazerMods == null
+                ? OfficialCalculator.LegacyMods(ruleset, score.Mods)
+                : OfficialCalculator.LazerMods(ruleset, mods);
+
+            return OfficialCalculator.StarRating(ruleset, beatmap, converted);
+        });
+    }
+
     public static float ComputeNoMissesScorePp(
         Beatmap beatmap,
         Score score,

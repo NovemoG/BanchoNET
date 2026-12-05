@@ -92,4 +92,17 @@ public class ScoreSqlTests
         var score = new Core.Models.Dtos.ScoreDto { Id = 1, BeatmapMD5 = "", ModKeys = "" };
         Assert.That(LeaderboardOrdering.Ahead(db.Scores, score, sort).Select(s => s.Id).ToQueryString(), Does.Contain("WHERE"));
     }
+
+    [Test]
+    public void ScoreFilterRunsInPostgres()
+    {
+        using var db = Context();
+        var filter = new ScoreFilter(["HD", "DT"], true, 5.5f, 7f, 60, 300);
+        var sql = ScoreFiltering.Apply(db.Scores, filter).Select(s => s.Id).ToQueryString();
+
+        Assert.That(sql, Does.Contain("StarRating"));
+        Assert.That(sql, Does.Contain("ClockRate"));
+        Assert.That(sql, Does.Contain("TotalLength"));
+        Assert.That(ScoreFiltering.Apply(db.Scores, ScoreFilter.None).Select(s => s.Id).ToQueryString(), Does.Not.Contain("WHERE"));
+    }
 }

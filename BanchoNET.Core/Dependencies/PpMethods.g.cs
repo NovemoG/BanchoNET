@@ -44,6 +44,18 @@ public static partial class PpMethods
         bool lazer
     );
     
+    [DllImport(__DllName, EntryPoint = "compute_stars", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    private static extern double ComputeStars(
+        string path,
+        byte mode,
+        uint mods,
+        nint clock_rate,
+        float cs,
+        float ar,
+        float od,
+        bool lazer
+    );
+
     [LibraryImport(__DllName, EntryPoint = "rosu_difficulty_graph_calculate_from_path", StringMarshalling = StringMarshalling.Utf8)]
     private static partial RosuDifficultyGraphNativeResult CalculateFromPathNative(
         string pathUtf8,
@@ -76,6 +88,27 @@ public static partial class PpMethods
             (uint)score.GetCountKatu(),
             (uint)score.GetCount50(),
             (uint)score.GetCountMiss(),
+            (nint)(&clockRate),
+            cs,
+            ar,
+            od,
+            isLazer
+        );
+    }
+
+    public static unsafe float ComputeScoreStarRating(
+        int beatmapId,
+        ScoreDto score,
+        double clockRate,
+        bool isLazer,
+        float cs,
+        float ar,
+        float od
+    ) {
+        return (float)ComputeStars(
+            Storage.GetBeatmapPath(beatmapId),
+            (byte)score.Mode,
+            (uint)score.Mods,
             (nint)(&clockRate),
             cs,
             ar,

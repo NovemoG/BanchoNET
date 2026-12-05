@@ -10,6 +10,7 @@ using BanchoNET.Core.Models.Dtos;
 using BanchoNET.Core.Models.History;
 using BanchoNET.Core.Models.Players;
 using BanchoNET.Core.Models.Privileges;
+using BanchoNET.Core.Models.Scores;
 using BanchoNET.Core.Packets;
 using BanchoNET.Core.Utils;
 using BanchoNET.Core.Utils.Extensions;
@@ -377,6 +378,10 @@ public class PlayersRepository : IPlayersRepository
 			ScoresPinnedCount = 0, //TODO
 			ProfileDefaultMods = modeStats?.ProfileDefaultMods.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? [],
 			ProfileDefaultModsMatchExactly = modeStats?.ProfileDefaultModsMatchExactly ?? false,
+			ProfileDefaultMinStars = modeStats?.ProfileDefaultMinStars,
+			ProfileDefaultMaxStars = modeStats?.ProfileDefaultMaxStars,
+			ProfileDefaultMinLength = modeStats?.ProfileDefaultMinLength,
+			ProfileDefaultMaxLength = modeStats?.ProfileDefaultMaxLength,
 			Statistics = stats,
 			DailyChallengeUserStats = {
 				UserId = playerId
@@ -676,17 +681,21 @@ public class PlayersRepository : IPlayersRepository
 		return await _dbContext.Stats.FirstOrDefaultAsync(s => s.PlayerId == playerId && s.Mode == mode);
 	}
 
-	public async Task UpdatePlayerProfileDefaultMods(
+	public async Task UpdatePlayerProfileDefaultFilter(
 		int playerId,
 		byte mode,
 		string modKeys,
-		bool matchExactly
+		ScoreFilter filter
 	) {
 		await _dbContext.Stats
 			.Where(s => s.PlayerId == playerId && s.Mode == mode)
 			.ExecuteUpdateAsync(s => s
 				.SetProperty(u => u.ProfileDefaultMods, modKeys)
-				.SetProperty(u => u.ProfileDefaultModsMatchExactly, matchExactly));
+				.SetProperty(u => u.ProfileDefaultModsMatchExactly, filter.MatchExactly)
+				.SetProperty(u => u.ProfileDefaultMinStars, filter.MinStars)
+				.SetProperty(u => u.ProfileDefaultMaxStars, filter.MaxStars)
+				.SetProperty(u => u.ProfileDefaultMinLength, filter.MinLength)
+				.SetProperty(u => u.ProfileDefaultMaxLength, filter.MaxLength));
 	}
 
 	public async Task IncreasePlayerReplaysViewed(

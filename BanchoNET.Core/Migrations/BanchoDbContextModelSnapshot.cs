@@ -1535,6 +1535,11 @@ namespace BanchoNET.Core.Migrations
                     b.Property<int>("ClientFlags")
                         .HasColumnType("integer");
 
+                    b.Property<float>("ClockRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,3)")
+                        .HasDefaultValue(1f);
+
                     b.Property<byte>("Grade")
                         .HasColumnType("smallint");
 
@@ -1604,6 +1609,9 @@ namespace BanchoNET.Core.Migrations
 
                     b.Property<bool>("Ranked")
                         .HasColumnType("boolean");
+
+                    b.Property<float?>("StarRating")
+                        .HasColumnType("numeric(9,3)");
 
                     b.Property<DateTimeOffset?>("StartTime")
                         .HasColumnType("timestamp with time zone");
@@ -1726,6 +1734,18 @@ namespace BanchoNET.Core.Migrations
 
                     b.Property<int>("PlayTime")
                         .HasColumnType("integer");
+
+                    b.Property<int?>("ProfileDefaultMaxLength")
+                        .HasColumnType("integer");
+
+                    b.Property<float?>("ProfileDefaultMaxStars")
+                        .HasColumnType("real");
+
+                    b.Property<int?>("ProfileDefaultMinLength")
+                        .HasColumnType("integer");
+
+                    b.Property<float?>("ProfileDefaultMinStars")
+                        .HasColumnType("real");
 
                     b.Property<string>("ProfileDefaultMods")
                         .IsRequired()

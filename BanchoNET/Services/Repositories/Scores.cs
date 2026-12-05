@@ -232,17 +232,14 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
         GameMode mode,
         int start = 0,
         int count = 50,
-        bool failed = false
+        bool failed = false,
+        ScoreFilter? filter = null
     ) {
-        return await dbContext.Scores
+        return await PlayerRecentScores(playerId, mode, failed, filter)
             .AsNoTracking()
             .Include(s => s.Player)
             .Include(s => s.Beatmap)
                 .ThenInclude(b => b.Beatmapset)
-            .Where(s => s.PlayerId == playerId
-                        && s.Mode == mode
-                        && (failed || s.Status > SubmissionStatus.Failed)
-                        && s.PlayTime > DateTime.UtcNow.AddHours(-24))
             .OrderByDescending(s => s.PlayTime)
             .Skip(start)
             .Take(count)
@@ -252,42 +249,41 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
     public async Task<int> PlayerRecentScoresCount(
         int playerId,
         GameMode mode,
-        bool failed = false
+        bool failed = false,
+        ScoreFilter? filter = null
     ) {
-        return await dbContext.Scores
+        return await PlayerRecentScores(playerId, mode, failed, filter)
             .AsNoTracking()
-            .Where(s => s.PlayerId == playerId
-                        && s.Mode == mode
-                        && (failed || s.Status > SubmissionStatus.Failed)
-                        && s.PlayTime > DateTime.UtcNow.AddHours(-24))
             .CountAsync();
+    }
+
+    private IQueryable<ScoreDto> PlayerRecentScores(
+        int playerId,
+        GameMode mode,
+        bool failed,
+        ScoreFilter? filter
+    ) {
+        return ScoreFiltering.Apply(
+            dbContext.Scores.Where(s => s.PlayerId == playerId
+                                        && s.Mode == mode
+                                        && (failed || s.Status > SubmissionStatus.Failed)
+                                        && s.PlayTime > DateTime.UtcNow.AddHours(-24)),
+            filter
+        );
     }
 
     public async Task<List<ScoreDto>> GetPlayerFirstPlaceScores(
         int playerId,
         GameMode mode,
         int start = 0,
-        int count = 50
+        int count = 50,
+        ScoreFilter? filter = null
     ) {
-        return await dbContext.Scores
+        return await PlayerFirstPlaceScores(playerId, mode, filter)
             .AsNoTracking()
             .Include(s => s.Player)
             .Include(s => s.Beatmap)
                 .ThenInclude(b => b.Beatmapset)
-            .Where(s => s.PlayerId == playerId
-                        && (s.Player.Privileges & 1) == 1
-                        && s.Mode == mode
-                        && (FirstPlacesByScore ? s.TotalScoreStatus : s.Status) == SubmissionStatus.Best
-                        && s.Beatmap.Status >= BeatmapStatus.Ranked)
-            .Where(s =>
-                !dbContext.Scores.Any(o =>
-                    o.MapId == s.MapId
-                    && (o.Player.Privileges & 1) == 1
-                    && o.Mode == mode
-                    && (FirstPlacesByScore ? o.TotalScoreStatus : o.Status) == SubmissionStatus.Best
-                    && (OrderByPp
-                        ? o.PP > s.PP || o.PP == s.PP && (o.PlayTime < s.PlayTime || o.PlayTime == s.PlayTime && o.Id < s.Id)
-                        : o.TotalScore > s.TotalScore || o.TotalScore == s.TotalScore && (o.PlayTime < s.PlayTime || o.PlayTime == s.PlayTime && o.Id < s.Id))))
             .OrderByDescending(s => s.PlayTime)
             .Skip(start)
             .Take(count)
@@ -296,12 +292,20 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
 
     public async Task<int> PlayerFirstPlaceScoresCount(
         int playerId,
-        GameMode mode
+        GameMode mode,
+        ScoreFilter? filter = null
     ) {
-        return await dbContext.Scores
+        return await PlayerFirstPlaceScores(playerId, mode, filter)
             .AsNoTracking()
-            .Include(s => s.Player)
-            .Include(s => s.Beatmap)
+            .CountAsync();
+    }
+
+    private IQueryable<ScoreDto> PlayerFirstPlaceScores(
+        int playerId,
+        GameMode mode,
+        ScoreFilter? filter
+    ) {
+        return ScoreFiltering.Apply(dbContext.Scores, filter)
             .Where(s => s.PlayerId == playerId
                         && (s.Player.Privileges & 1) == 1
                         && s.Mode == mode
@@ -315,8 +319,7 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
                     && (FirstPlacesByScore ? o.TotalScoreStatus : o.Status) == SubmissionStatus.Best
                     && (OrderByPp
                         ? o.PP > s.PP || o.PP == s.PP && (o.PlayTime < s.PlayTime || o.PlayTime == s.PlayTime && o.Id < s.Id)
-                        : o.TotalScore > s.TotalScore || o.TotalScore == s.TotalScore && (o.PlayTime < s.PlayTime || o.PlayTime == s.PlayTime && o.Id < s.Id))))
-            .CountAsync();
+                        : o.TotalScore > s.TotalScore || o.TotalScore == s.TotalScore && (o.PlayTime < s.PlayTime || o.PlayTime == s.PlayTime && o.Id < s.Id))));
     }
 
     public async Task<ScoreDto?> GetBestBeatmapScore(
@@ -373,15 +376,14 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
             .ToListAsync();
     }
 
-    public async Task<List<ScoreDto>> GetPlayerBestScoresWithMods(
+    public async Task<List<ScoreDto>> GetPlayerFilteredBestScores(
         int playerId,
         GameMode mode,
         int offset,
         int limit,
-        string[] mods,
-        bool matchExactly
+        ScoreFilter filter
     ) {
-        return await PlayerBestScoresWithMods(playerId, mode, mods, matchExactly)
+        return await PlayerFilteredBestScores(playerId, mode, filter)
             .AsNoTracking()
             .Include(s => s.Player)
             .Include(s => s.Beatmap)
@@ -392,13 +394,12 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
             .ToListAsync();
     }
 
-    public async Task<int> GetPlayerBestScoresWithModsCount(
+    public async Task<int> GetPlayerFilteredBestScoresCount(
         int playerId,
         GameMode mode,
-        string[] mods,
-        bool matchExactly
+        ScoreFilter filter
     ) {
-        var count = await PlayerBestScoresWithMods(playerId, mode, mods, matchExactly)
+        var count = await PlayerFilteredBestScores(playerId, mode, filter)
             .AsNoTracking()
             .CountAsync();
 
@@ -414,34 +415,19 @@ public sealed class ScoresRepository(BanchoDbContext dbContext) : IScoresReposit
         int cap
     ) => Math.Clamp(Math.Min(limit, cap - offset), 0, cap);
 
-    private IQueryable<ScoreDto> PlayerBestScoresWithMods(
+    private IQueryable<ScoreDto> PlayerFilteredBestScores(
         int playerId,
         GameMode mode,
-        string[] mods,
-        bool matchExactly
+        ScoreFilter filter
     ) {
-        var matching = dbContext.Scores
-            .Where(s => s.PlayerId == playerId
-                        && (s.Beatmap.Status == BeatmapStatus.Ranked || s.Beatmap.Status == BeatmapStatus.Approved)
-                        && s.Status >= SubmissionStatus.BestWithMods
-                        && s.Mode == mode
-                        && s.Ranked);
-
-        var modKeys = mods
-            .Where(m => m != "NM")
-            .Select(m => $";{m.ToUpper()};")
-            .Distinct()
-            .ToArray();
-        
-        foreach (var key in modKeys)
-            matching = matching.Where(s => (";" + s.ModKeys).Contains(key));
-
-        if (matchExactly)
-        {
-            // Key count makes sure the score has no other mods
-            var modCount = modKeys.Length;
-            matching = matching.Where(s => s.ModKeys.Length - s.ModKeys.Replace(";", "").Length == modCount);
-        }
+        var matching = ScoreFiltering.Apply(
+            dbContext.Scores.Where(s => s.PlayerId == playerId
+                                        && (s.Beatmap.Status == BeatmapStatus.Ranked || s.Beatmap.Status == BeatmapStatus.Approved)
+                                        && s.Status >= SubmissionStatus.BestWithMods
+                                        && s.Mode == mode
+                                        && s.Ranked),
+            filter
+        );
 
         // Multiple mod combinations can contain the requested mods, only the best of them is kept for each beatmap
         return matching.Where(s =>

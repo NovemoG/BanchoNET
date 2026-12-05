@@ -44,6 +44,10 @@ public class StatsDto
 	/// </summary>
 	public string ProfileDefaultMods { get; set; } = "";
 	public bool ProfileDefaultModsMatchExactly { get; set; }
+	public float? ProfileDefaultMinStars { get; set; }
+	public float? ProfileDefaultMaxStars { get; set; }
+	public int? ProfileDefaultMinLength { get; set; }
+	public int? ProfileDefaultMaxLength { get; set; }
 	
 	[NotMapped] public long TotalStdHits => Total300s + Total100s + Total50s;
 	[NotMapped] public long TotalTaikoHits => TotalStdHits + TotalGekis + TotalKatus;

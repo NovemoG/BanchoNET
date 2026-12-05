@@ -51,6 +51,13 @@ public class ScoreConfiguration : IEntityTypeConfiguration<ScoreDto>
         builder.Property(s => s.PP)
             .HasColumnType("numeric(7,3)");
 
+        builder.Property(s => s.StarRating)
+            .HasColumnType("numeric(9,3)");
+
+        builder.Property(s => s.ClockRate)
+            .HasColumnType("numeric(6,3)")
+            .HasDefaultValue(1f);
+
         builder.Property(s => s.Acc)
             .HasColumnType("numeric(6,3)");
 

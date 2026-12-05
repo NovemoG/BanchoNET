@@ -4,6 +4,7 @@ using BanchoNET.Core.Models.Api.Player;
 using BanchoNET.Core.Models.Dtos;
 using BanchoNET.Core.Models.Players;
 using BanchoNET.Core.Models.Privileges;
+using BanchoNET.Core.Models.Scores;
 
 namespace BanchoNET.Core.Abstractions.Repositories;
 
@@ -54,7 +55,7 @@ public interface IPlayersRepository
 
     Task GetPlayerStats(Player player);
     Task<StatsDto?> GetPlayerModeStats(int playerId, byte mode);
-    Task UpdatePlayerProfileDefaultMods(int playerId, byte mode, string modKeys, bool matchExactly);
+    Task UpdatePlayerProfileDefaultFilter(int playerId, byte mode, string modKeys, ScoreFilter filter);
     Task IncreasePlayerReplaysViewed(int playerId, byte mode, long scoreId);
     
     Task<int> GetFriendsCount(int playerId);

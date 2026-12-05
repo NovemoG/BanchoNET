@@ -150,16 +150,14 @@ public static class ScoreExtensions
         BeatmapDto beatmap
     ) {
         var mods = score.LazerMods?.ToMods() ?? score.ModKeys.ToMods();
-        
+        var clockRate = mods.GetClockRate();
+
+        score.ClockRate = (float)clockRate;
+
 #if OFFICIAL_PP
+        score.StarRating = PpMethods.ComputeScoreStarRating(beatmap.Id, score, mods);
         var pp = PpMethods.ComputeScorePp(beatmap.Id, score, mods);
 #else
-        if (mods.FirstOrDefault(m => m.Acronym == "RD") != null)
-        {
-            score.PP = 0;
-            return;
-        }
-
         var lazer = score.LazerMods != null && mods.FirstOrDefault(m => m.Acronym == "CL") == null;
         var da = mods.FirstOrDefault(m => m.Acronym == "DA"); // Difficulty Adjust
 
@@ -178,7 +176,13 @@ public static class ScoreExtensions
                 od = Convert.ToSingle(overallDifficulty);
         }
 
-        var clockRate = mods.GetClockRate();
+        score.StarRating = PpMethods.ComputeScoreStarRating(beatmap.Id, score, clockRate, lazer, cs, ar, od);
+
+        if (mods.FirstOrDefault(m => m.Acronym == "RD") != null)
+        {
+            score.PP = 0;
+            return;
+        }
 
         var pp = PpMethods.ComputeScorePp(beatmap.Id, score, clockRate, lazer, cs, ar, od);
 #endif

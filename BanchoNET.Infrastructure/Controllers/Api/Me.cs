@@ -1,6 +1,7 @@
 ﻿using BanchoNET.Core.Attributes;
 using BanchoNET.Core.Models.Auth;
 using BanchoNET.Core.Models.Api.Player;
+using BanchoNET.Core.Models.Scores;
 using BanchoNET.Core.Utils.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,7 +28,11 @@ public partial class ApiController
     public async Task<IActionResult> UpdateProfileMods(
         [FromForm] string mode,
         [FromForm(Name = "mods[]")] string[] mods,
-        [FromForm(Name = "match_exactly")] bool matchExactly = false
+        [FromForm(Name = "match_exactly")] bool matchExactly = false,
+        [FromForm(Name = "min_stars")] float? minStars = null,
+        [FromForm(Name = "max_stars")] float? maxStars = null,
+        [FromForm(Name = "min_length")] int? minLength = null,
+        [FromForm(Name = "max_length")] int? maxLength = null
     ) {
         if (!User.TryGetUserId(out var uid)) return Unauthorized();
         
@@ -38,7 +43,8 @@ public partial class ApiController
             return BadRequest();
 
         var modKeys = mods.Aggregate(string.Empty, (current, mod) => $"{current}{mod};").ToUpper();
-        await Players.UpdatePlayerProfileDefaultMods(uid, (byte)gameMode, modKeys, matchExactly);
+        var filter = new ScoreFilter(mods, matchExactly, minStars, maxStars, minLength, maxLength);
+        await Players.UpdatePlayerProfileDefaultFilter(uid, (byte)gameMode, modKeys, filter);
 
         return NoContent();
     }
