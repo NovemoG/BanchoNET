@@ -351,10 +351,16 @@ public class BeatmapsRepository(
 				.Select(b => b.Id)
 				.ToListAsync();
 
+			var rankedSetIds = await dbContext.Beatmaps
+				.Where(b => chunk.Contains(b.SetId) && b.Status < BeatmapStatus.Ranked)
+				.Select(b => b.SetId)
+				.Distinct()
+				.ToListAsync();
+
 			await dbContext.Beatmaps.Where(b => chunk.Contains(b.SetId) && b.Status < BeatmapStatus.Ranked)
 				.ExecuteUpdateAsync(p => p.SetProperty(b => b.Status, BeatmapStatus.Ranked));
 
-			await ApplyStatusChanges(chunk, mapIds);
+			await ApplyStatusChanges(chunk, mapIds, rankedSetIds);
 
 			dbContext.ChangeTracker.Clear();
 		}
@@ -382,7 +388,8 @@ public class BeatmapsRepository(
 	
 	private async Task<int> ApplyStatusChanges(
 		IReadOnlyCollection<int> setIds,
-		IReadOnlyCollection<int> mapIds
+		IReadOnlyCollection<int> mapIds,
+		IReadOnlyCollection<int>? changedSetIds = null
 	) {
 		if (setIds.Count == 0) return 0;
 
@@ -399,6 +406,8 @@ public class BeatmapsRepository(
 			})
 			.ToListAsync();
 
+		var announcedSetIds = changedSetIds?.ToHashSet();
+
 		foreach (var set in sets)
 		{
 			var status = set.Beatmaps.Select(b => b.Status).ToBeatmapsetStatus();
@@ -407,6 +416,8 @@ public class BeatmapsRepository(
 
 			if (status != set.Status || rankedDate != set.RankedDate)
 			{
+				announcedSetIds?.Add(set.Id);
+
 				await dbContext.Beatmapsets.Where(bs => bs.Id == set.Id)
 					.ExecuteUpdateAsync(p => p
 						.SetProperty(bs => bs.Status, status)
@@ -429,7 +440,9 @@ public class BeatmapsRepository(
 
 		await projectionSync.RefreshAsync(dbContext, [], foundSetIds, CancellationToken.None);
 		await scores.RefreshScoresRankedStatus(mapIds);
-		await QueueBeatmapsetChanges(foundSetIds);
+		await QueueBeatmapsetChanges(announcedSetIds == null
+			? foundSetIds
+			: foundSetIds.Where(announcedSetIds.Contains).ToArray());
 
 		return sets.Count;
 	}
