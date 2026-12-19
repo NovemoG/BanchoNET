@@ -15,7 +15,8 @@ public partial class BeatmapsetsController(
     IBeatmapHandler beatmaps,
     IBeatmapsRepository beatmapsRepository,
     IBeatmapDownloader beatmapDownloader,
-    IBeatmapSearchService beatmapSearch
+    IBeatmapSearchService beatmapSearch,
+    IPendingBeatmapRanker pendingRanker
 ) : ApiControllerBase(players, playerService, beatmaps)
 {
     [HttpGet("{beatmapsetId:int}")]

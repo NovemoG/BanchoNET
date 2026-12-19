@@ -42,8 +42,6 @@ public partial class BeatmapsetsController
         if (!player.Privileges.HasPrivilegeOrHigher(PlayerPrivileges.Nominator))
             return Unauthorized();
 
-        await beatmapsRepository.RankAllPending();
-
-        return Ok();
+        return pendingRanker.TryStart() ? Accepted() : Conflict();
     }
 }

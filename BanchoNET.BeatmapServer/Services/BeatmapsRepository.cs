@@ -21,6 +21,7 @@ public class BeatmapsRepository(
 ) : IBeatmapsRepository
 {
 	private const int ChangesPerRequest = 500;
+	private const int StatusChangesPerBatch = 1000;
 
 	public async Task<List<BeatmapsetDto>> GetRandomBeatmaps() {
 		var count = await dbContext.Beatmapsets.CountAsync();
@@ -300,17 +301,28 @@ public class BeatmapsRepository(
 	}
 
 	public async Task<List<int>> RankAllPending() {
-		var pending = await dbContext.Beatmaps
-			.Where(b => b.Status < BeatmapStatus.Ranked)
-			.Select(b => new { b.Id, b.SetId })
+		// sets whose search rows don't match their beatmaps are applied again, which finishes an interrupted run
+		var setIds = await dbContext.Beatmaps
+			.Where(b => b.Status < BeatmapStatus.Ranked
+			            || !dbContext.BeatmapSearch.Any(s => s.Id == b.Id && s.Status == b.Status))
+			.Select(b => b.SetId)
+			.Distinct()
 			.ToListAsync();
 
-		await dbContext.Beatmaps.Where(b => b.Status < BeatmapStatus.Ranked)
-			.ExecuteUpdateAsync(p => p.SetProperty(b => b.Status, BeatmapStatus.Ranked));
-		
-		var setIds = pending.Select(b => b.SetId).Distinct().ToList();
+		foreach (var chunk in setIds.Chunk(StatusChangesPerBatch))
+		{
+			var mapIds = await dbContext.Beatmaps
+				.Where(b => chunk.Contains(b.SetId))
+				.Select(b => b.Id)
+				.ToListAsync();
 
-		await ApplyStatusChanges(setIds, pending.Select(b => b.Id).ToList());
+			await dbContext.Beatmaps.Where(b => chunk.Contains(b.SetId) && b.Status < BeatmapStatus.Ranked)
+				.ExecuteUpdateAsync(p => p.SetProperty(b => b.Status, BeatmapStatus.Ranked));
+
+			await ApplyStatusChanges(chunk, mapIds);
+
+			dbContext.ChangeTracker.Clear();
+		}
 
 		return setIds;
 	}

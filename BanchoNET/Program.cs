@@ -228,7 +228,8 @@ public class Program
 		builder.Services
 			.AddSingleton<BeatmapsetCrawler>()
 			.AddSingleton<IBeatmapsetCrawler>(sp => sp.GetRequiredService<BeatmapsetCrawler>())
-			.AddHostedService(sp => sp.GetRequiredService<BeatmapsetCrawler>());
+			.AddHostedService(sp => sp.GetRequiredService<BeatmapsetCrawler>())
+			.AddSingleton<IPendingBeatmapRanker, PendingBeatmapRanker>();
 
 		builder.Services
 			.AddSingleton<OsuTokenProvider>()
