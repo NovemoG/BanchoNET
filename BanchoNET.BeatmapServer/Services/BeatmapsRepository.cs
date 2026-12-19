@@ -135,6 +135,41 @@ public class BeatmapsRepository(
 			.ToListAsync();
 	}
 
+	public async Task<List<BeatmapPlays>> GetBeatmapMostPlayed(
+		int beatmapId,
+		int count = 25
+	) {
+		return await dbContext.BeatmapPlays
+			.AsNoTracking()
+			.Include(bp => bp.Player)
+			.Where(bp => bp.BeatmapId == beatmapId && (bp.Player.Privileges & 1) == 1)
+			.OrderByDescending(bp => bp.Plays)
+			.ThenBy(bp => bp.PlayerId)
+			.Take(count)
+			.ToListAsync();
+	}
+
+	public async Task<BeatmapPlaysPosition?> GetPlayerBeatmapPlaysPosition(
+		int beatmapId,
+		int playerId
+	) {
+		var plays = await dbContext.BeatmapPlays
+			.AsNoTracking()
+			.Where(bp => bp.BeatmapId == beatmapId && bp.PlayerId == playerId)
+			.Select(bp => (int?)bp.Plays)
+			.FirstOrDefaultAsync();
+
+		if (plays is not { } count) return null;
+
+		var ahead = await dbContext.BeatmapPlays
+			.Where(bp => bp.BeatmapId == beatmapId
+			             && (bp.Player.Privileges & 1) == 1
+			             && (bp.Plays > count || (bp.Plays == count && bp.PlayerId < playerId)))
+			.CountAsync();
+
+		return new BeatmapPlaysPosition(ahead + 1, count);
+	}
+
 	public async Task UpdateBeatmapPlayCount(
 		Beatmap beatmap,
 		int playerId

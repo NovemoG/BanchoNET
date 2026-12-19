@@ -47,6 +47,16 @@ public interface IBeatmapsRepository
         int count = 6
     );
 
+    Task<List<BeatmapPlays>> GetBeatmapMostPlayed(
+        int beatmapId,
+        int count = 25
+    );
+
+    Task<BeatmapPlaysPosition?> GetPlayerBeatmapPlaysPosition(
+        int beatmapId,
+        int playerId
+    );
+
     Task UpdateBeatmapPlayCount(
         Beatmap beatmap,
         int playerId
